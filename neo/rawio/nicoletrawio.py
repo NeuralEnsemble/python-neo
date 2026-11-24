@@ -198,6 +198,7 @@ class NicoletRawIO(BaseRawIO):
         self.header["event_channels"] = np.array(
             [("Event", "0", "event"), ("Epoch", "1", "epoch")], dtype=_event_channel_dtype
         )
+        self.event_kv = self._get_event_list()
         self.events = self._get_events()
         self.montages, self.display = self._get_montage()
         self.raw_signal = self._get_raw_signal()
@@ -522,6 +523,45 @@ class NicoletRawIO(BaseRawIO):
 
         return segments_properties
 
+    def _get_event_list(self):
+
+        event_kv_structure = [
+            [("guid", "uint8", 16)],
+            [("description", "S2", 256), ("abbreviation", "S2", 32)],
+        ]
+
+        events_lookup = {}
+
+        event_info_instance = self._get_index_instances(id_str="EVENTTYPEINFOGUID")
+
+        for i, instance in enumerate(event_info_instance):
+            with open(self.filename, "rb") as fid:
+                offset = instance["offset"]
+                fid.seek(offset)
+                pkt_structure = [
+                    [
+                        ("guid", "uint8", 16),
+                        ("len", "uint64"),
+                    ],
+                    [
+                        ("n_events", "uint32"),
+                    ],
+                ]
+                pkt = self.read_as_dict(fid, pkt_structure[0])
+                pkt["guid"] = self._convert_to_guid(pkt["guid"])
+                fid.seek(720, 1)
+                pkt = pkt | self.read_as_dict(fid, pkt_structure[1])
+                fid.seek(4, 1)
+                for _ in range(pkt["n_events"]):
+                    event_kv = self.read_as_dict(fid, event_kv_structure[0])
+                    event_kv["guid"] = self._convert_to_guid(event_kv["guid"])
+                    fid.seek(16, 1)
+                    event_kv = event_kv | self.read_as_dict(fid, event_kv_structure[1])
+                    events_lookup[event_kv["guid"]] = event_kv
+                    fid.seek(68 * 8, 1)
+
+        self.events_lookup = events_lookup
+
     def _get_events(self):
         """
         Get all events
@@ -568,9 +608,15 @@ class NicoletRawIO(BaseRawIO):
                     event["timestamp"] = (event["date"] - self.segments_properties[0]["date"]).total_seconds()
 
                     event["guid"] = self._convert_to_guid(event["guid"])
-                    event_str = self.HC_EVENT.get(event["guid"], "UNKNOWN")
-
-                    if event["timestamp"] < -1 and event_str == "UNKNOWN":
+                    event_str = self.events_lookup.get(
+                        event["guid"],
+                        {
+                            "guid": event["guid"],
+                            "description": event["guid"],
+                            "abbreviation": event["guid"],
+                        },
+                    )
+                    if event["timestamp"] < -1 and event_str["abbreviation"] == event["guid"]:
                         if pkt["len"] > 1e6:  # Packet Length of more than 1e6 indicates a corrupted event
                             warnings.warn(
                                 f"Corrupted event, only {n_events - 1} events were correctly read", BytesWarning
@@ -589,12 +635,17 @@ class NicoletRawIO(BaseRawIO):
                             break
 
                     n_events += 1
-                    if event_str == "Annotation" or event_str == "Event Comment":
+                    # Annotations or Comments have different names depending on the language settings of the recording system, hence use GUIDs
+                    if event["guid"] in [
+                        "{A5A95612-A7F8-11CF-831A-0800091B5BDA}",
+                        "{A5A95645-A7F8-11CF-831A-0800091B5BDA}",
+                    ]:
                         fid.seek(31, 1)
                         annotation = self.read_as_list(fid, [("annotation", "S2", event["text_length"])])
                         event["label"] = annotation
                     else:
-                        event["label"] = event_str
+                        event["label"] = event_str["abbreviation"]
+                        event["description"] = event_str["description"]
 
                     event["block_index"] = 0
                     seg_index = 0
