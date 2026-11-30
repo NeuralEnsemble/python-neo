@@ -160,14 +160,56 @@ class TestSpikeGLXRawIO(BaseTestRawIO, unittest.TestCase):
 
 
 @pytest.mark.parametrize("field", ["snsChanMap", "imroTbl", "snsShankMap"])
-def test_list_metadata_requires_tilde_prefix(tmp_path, field):
+def test_read_meta_file_preserves_raw_unprefixed_values(tmp_path, field):
     path = tmp_path / "run_g0_t0.imec0.ap.meta"
     path.write_text(f"{field}=(1)(record)\n")
-    with pytest.raises(ValueError, match=rf"{path.name}.*{field}.*~"):
-        read_meta_file(path)
+    assert read_meta_file(path)[field] == "(1)(record)"
 
     path.write_text(f"~{field}=(1)(record)\n")
     assert read_meta_file(path)[field] == ["record"]
+
+
+@pytest.mark.parametrize("prefixed", [False, True])
+def test_spikeglx_reader_requires_a_channel_list(tmp_path, prefixed):
+    binary = tmp_path / "run_g0_t0.nidq.bin"
+    np.array([1, 2], dtype=np.int16).tofile(binary)
+    meta = binary.with_suffix(".meta")
+    prefix = "~" if prefixed else ""
+    meta.write_text(
+        f"fileName={binary.name}\n"
+        "nSavedChans=1\n"
+        "niSampRate=1000\n"
+        "niMNGain=1\n"
+        "niMAGain=1\n"
+        "niAiRangeMax=10\n"
+        "snsMnMaXaDw=0,0,1,0\n"
+        "firstSample=0\n"
+        "snsShankMap=(1)(raw shank)\n"
+        f"{prefix}snsChanMap=(1)(XA0;0:0)\n"
+    )
+    reader = SpikeGLXRawIO(dirname=tmp_path)
+    if prefixed:
+        reader.parse_header()
+        assert reader.header["signal_channels"]["name"].tolist() == ["XA0"]
+        assert reader.signals_info_list[0]["meta"]["snsShankMap"] == "(1)(raw shank)"
+    else:
+        with pytest.raises(ValueError, match=rf"{meta.name}.*snsChanMap.*~"):
+            reader.parse_header()
+
+
+def test_spikeglx_reader_requires_the_np1_gain_table_list(tmp_path):
+    binary = tmp_path / "run_g0_t0.imec0.ap.bin"
+    np.array([1, 2], dtype=np.int16).tofile(binary)
+    meta = binary.with_suffix(".meta")
+    meta.write_text(
+        f"fileName={binary.name}\n"
+        "nSavedChans=2\n"
+        "imDatPrb_pn=NP1010\n"
+        "snsApLfSy=2,0,0\n"
+        "imroTbl=(0,2)(0 0 0 500 250)(1 0 0 500 250)\n"
+    )
+    with pytest.raises(ValueError, match=rf"{meta.name}.*imroTbl.*~"):
+        SpikeGLXRawIO(dirname=tmp_path).parse_header()
 
 
 def test_build_signals_info_dict_collision_raises_value_error():
