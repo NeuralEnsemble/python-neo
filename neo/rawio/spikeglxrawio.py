@@ -630,6 +630,8 @@ def read_meta_file(meta_file):
             # replace by the list
             k = k[1:]
             v = v[1:-1].split(")(")[1:]
+        elif k in {"snsChanMap", "imroTbl", "snsShankMap"}:
+            raise ValueError(f"SpikeGLX metadata file {meta_file} has list field {k!r} without its required '~' prefix.")
         meta[k] = v
 
     return meta

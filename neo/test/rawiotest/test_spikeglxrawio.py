@@ -6,7 +6,7 @@ import unittest
 
 import pytest
 
-from neo.rawio.spikeglxrawio import SpikeGLXRawIO, _build_signals_info_dict
+from neo.rawio.spikeglxrawio import SpikeGLXRawIO, _build_signals_info_dict, read_meta_file
 from neo.test.rawiotest.common_rawio_test import BaseTestRawIO
 import numpy as np
 
@@ -157,6 +157,17 @@ class TestSpikeGLXRawIO(BaseTestRawIO, unittest.TestCase):
                     atol=1e-9,
                     err_msg=f"Mismatch in t_start for stream '{stream_name}', segment {seg_index}",
                 )
+
+
+@pytest.mark.parametrize("field", ["snsChanMap", "imroTbl", "snsShankMap"])
+def test_list_metadata_requires_tilde_prefix(tmp_path, field):
+    path = tmp_path / "run_g0_t0.imec0.ap.meta"
+    path.write_text(f"{field}=(1)(record)\n")
+    with pytest.raises(ValueError, match=rf"{path.name}.*{field}.*~"):
+        read_meta_file(path)
+
+    path.write_text(f"~{field}=(1)(record)\n")
+    assert read_meta_file(path)[field] == ["record"]
 
 
 def test_build_signals_info_dict_collision_raises_value_error():
