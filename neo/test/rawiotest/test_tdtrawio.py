@@ -77,6 +77,28 @@ class TestTdtRawIOBlockDirectory(unittest.TestCase):
             self.assertEqual(rawio.tdt_block_mode, "single")
             self.assertEqual(rawio.dirname, block / "recording_name")
 
+    def test_block_directory_with_several_tsq_files_raises(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            block = Path(tmp)
+            for name in ("a", "b"):
+                for ext in ("Tbk", "Tdx", "tev", "tsq"):
+                    (block / f"{name}.{ext}").touch()
+
+            with self.assertRaises(ValueError):
+                TdtRawIO(block)
+
+    def test_tank_with_block_subfolders_stays_multi(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tank = Path(tmp)
+            for ext in ("Tbk", "Tdx", "tev", "tsq"):
+                (tank / f"loose.{ext}").touch()
+            sub = tank / "Block-1"
+            sub.mkdir()
+            for ext in ("Tbk", "Tdx", "tev", "tsq"):
+                (sub / f"tank_Block-1.{ext}").touch()
+
+            self.assertEqual(TdtRawIO(tank).tdt_block_mode, "multi")
+
 
 if __name__ == "__main__":
     unittest.main()
