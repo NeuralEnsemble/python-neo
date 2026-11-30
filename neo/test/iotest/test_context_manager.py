@@ -5,6 +5,7 @@ Tests that IO and RawIO classes can be used as context managers
 import unittest
 
 from neo.io.exampleio import ExampleIO
+from neo.rawio.baserawio import BaseRawWithBufferApiIO
 from neo.rawio.examplerawio import ExampleRawIO
 
 
@@ -30,10 +31,19 @@ class TestContextManager(unittest.TestCase):
     def test_rawio(self):
         self._check(ExampleRawIO)
 
-    def test_default_close_is_noop(self):
-        with ExampleIO(filename="fake.fake") as io:
-            pass
-        io.close()
+    def test_close_releases_buffers_and_is_idempotent(self):
+        class FakeFile:
+            closed = 0
+
+            def close(self):
+                FakeFile.closed += 1
+
+        with BaseRawWithBufferApiIO() as reader:
+            reader._memmap_analogsignal_buffers = {0: {0: {"id": FakeFile()}}}
+        self.assertEqual(FakeFile.closed, 1)
+        self.assertFalse(hasattr(reader, "_memmap_analogsignal_buffers"))
+        reader.close()
+        self.assertEqual(FakeFile.closed, 1)
 
 
 if __name__ == "__main__":
