@@ -465,11 +465,15 @@ class NicoletRawIO(BaseRawIO):
                 fid.seek(8, 1)
                 segment_info["duration"] = self.read_as_list(fid, [("duration", "float64")])
                 fid.seek(128, 1)
-                segment_signal_channels = self._create_signal_channels(dtype=_signal_channel_dtype, seg_index=seg_index, seg_start = date_str)
+                segment_signal_channels = self._create_signal_channels(
+                    dtype=_signal_channel_dtype, seg_index=seg_index, seg_start=date_str
+                )
                 segment_info["signal_channels"] = segment_signal_channels
-                segment_info["ch_names"] = {channel['id'] : channel['name'] for channel in segment_signal_channels}
-                segment_info["sampling_rates"] = {channel['id'] : channel['sampling_rate'] for channel in segment_signal_channels}
-                segment_info["scale"] = {channel['id'] : channel['gain'] for channel in segment_signal_channels}
+                segment_info["ch_names"] = {channel["id"]: channel["name"] for channel in segment_signal_channels}
+                segment_info["sampling_rates"] = {
+                    channel["id"]: channel["sampling_rate"] for channel in segment_signal_channels
+                }
+                segment_info["scale"] = {channel["id"]: channel["gain"] for channel in segment_signal_channels}
                 segment_info["date"] = date_str
                 segment_info["start_date"] = date_str.date()
                 segment_info["start_time"] = date_str.time()
@@ -626,9 +630,7 @@ class NicoletRawIO(BaseRawIO):
 
         return [events, epochs]
 
-    def _convert_ole_to_datetime(
-        self, timestamp_ole, date_fraction=0, ole_epoch=datetime(1899, 12, 30, 0, 0, 0)
-    ):
+    def _convert_ole_to_datetime(self, timestamp_ole, date_fraction=0, ole_epoch=datetime(1899, 12, 30, 0, 0, 0)):
         """
         Date is saved as OLE in local time. Transform this to timezone-naive datetime object and return it.
         If the timestamp is before the OLE Epoch plus 1 day (1899-12-31 00:00:00) or after 2100 due to a corrupted event, return the datetime object for 1899-12-30 00:00:00
@@ -700,7 +702,7 @@ class NicoletRawIO(BaseRawIO):
         """
         duration_s = self.segments_properties[seg_index]["duration"].total_seconds()
         return [
-            int(channel['sampling_rate'] * duration_s)
+            int(channel["sampling_rate"] * duration_s)
             for channel in self.header["signal_channels"]
             if channel["stream_id"] == str(stream_index)
         ]
@@ -733,18 +735,20 @@ class NicoletRawIO(BaseRawIO):
     def _create_signal_channels_from_all_segments(self):
         per_segment_channels = {}
         for segment_properties in self.segments_properties:
-            for channel in segment_properties['signal_channels']:
-                if channel['name'] not in per_segment_channels.keys():
-                    per_segment_channels[channel['name']] = [channel]
+            for channel in segment_properties["signal_channels"]:
+                if channel["name"] not in per_segment_channels.keys():
+                    per_segment_channels[channel["name"]] = [channel]
                 else:
-                    per_segment_channels[channel['name']].append(channel)
+                    per_segment_channels[channel["name"]].append(channel)
 
         file_channels = []
         for channel_name, channel_info in per_segment_channels.items():
             if len(np.unique([info for info in channel_info])) > 1:
-                warnings.warn(f'Channel {channel_name} has disparate channel metadata between segments, skipping {channel_name}')
+                warnings.warn(
+                    f"Channel {channel_name} has disparate channel metadata between segments, skipping {channel_name}"
+                )
             elif len(channel_info) < self.header["nb_segment"][0]:
-                warnings.warn(f'Channel {channel_name} is not present in all segments, skipping {channel_name}')
+                warnings.warn(f"Channel {channel_name} is not present in all segments, skipping {channel_name}")
             else:
                 file_channels.append(channel_info[0])
 
@@ -754,7 +758,7 @@ class NicoletRawIO(BaseRawIO):
         """
         Create information for signal channels based on channel properties, timestream and signal_properties
         """
-        ts_index = max([i for i, ts_packet in enumerate(self.ts_packets) if ts_packet['date'] <= seg_start])
+        ts_index = max([i for i, ts_packet in enumerate(self.ts_packets) if ts_packet["date"] <= seg_start])
 
         signal_channels = []
         signal_streams = {}
@@ -869,7 +873,9 @@ class NicoletRawIO(BaseRawIO):
                     seg_annotations["name"] = self.patient_info["altID"]
                 seg_annotations["date"] = self.segments_properties[i]["date"]
                 seg_annotations["duration"] = self.segments_properties[i]["duration"].total_seconds()
-                seg_annotations["t_start"] = (self.segments_properties[i]["date"] - bl_annotations["date"]).total_seconds()
+                seg_annotations["t_start"] = (
+                    self.segments_properties[i]["date"] - bl_annotations["date"]
+                ).total_seconds()
 
     def _get_analogsignal_chunk(
         self,
@@ -892,25 +898,45 @@ class NicoletRawIO(BaseRawIO):
             )
 
         if channel_indexes is None:
-            channels = np.array([
-                    channel['id'] for channel in self.header['signal_channels'] if channel["stream_id"] == str(stream_index)
-                ], dtype = np.uint16)
+            channels = np.array(
+                [
+                    channel["id"]
+                    for channel in self.header["signal_channels"]
+                    if channel["stream_id"] == str(stream_index)
+                ],
+                dtype=np.uint16,
+            )
         elif isinstance(channel_indexes, slice):
             if channel_indexes == slice(None):
-                channels = np.array([
-                    channel['id'] for channel in self.header['signal_channels'] if channel["stream_id"] == str(stream_index)
-                ], dtype = np.uint16)
+                channels = np.array(
+                    [
+                        channel["id"]
+                        for channel in self.header["signal_channels"]
+                        if channel["stream_id"] == str(stream_index)
+                    ],
+                    dtype=np.uint16,
+                )
             else:
-                channels = np.array([
-                                channel['id'] for channel in self.header['signal_channels'] if channel["stream_id"] == str(stream_index)
-                            ], dtype = np.uint16)[channel_indexes]
+                channels = np.array(
+                    [
+                        channel["id"]
+                        for channel in self.header["signal_channels"]
+                        if channel["stream_id"] == str(stream_index)
+                    ],
+                    dtype=np.uint16,
+                )[channel_indexes]
         else:
             channel_indexes = np.asarray(channel_indexes)
             if any(channel_indexes < 0):
                 raise IndexError("Channel Indices cannot be negative")
-            stream_channel_indexes = np.array([
-                            int(channel['id']) for channel in self.header['signal_channels'] if channel["stream_id"] == str(stream_index)
-                        ], dtype = np.uint16)
+            stream_channel_indexes = np.array(
+                [
+                    int(channel["id"])
+                    for channel in self.header["signal_channels"]
+                    if channel["stream_id"] == str(stream_index)
+                ],
+                dtype=np.uint16,
+            )
             channels_exist = np.isin(channel_indexes, range(len(stream_channel_indexes)))
             if not np.all(channels_exist):
                 raise IndexError(
@@ -929,7 +955,7 @@ class NicoletRawIO(BaseRawIO):
         cum_segment_duration = [0] + list(
             np.cumsum([(segment["duration"].total_seconds()) for segment in self.segments_properties])
         )
-        data = np.empty([(i_stop - i_start) * len(channels)], dtype = self.raw_signal.dtype)
+        data = np.empty([(i_stop - i_start) * len(channels)], dtype=self.raw_signal.dtype)
         section_slices = []
         for channel_index in channels:
             current_samplingrate = self.segments_properties[seg_index]["sampling_rates"][str(channel_index)]
