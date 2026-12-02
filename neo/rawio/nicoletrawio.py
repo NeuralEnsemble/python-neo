@@ -123,51 +123,6 @@ class NicoletRawIO(BaseRawIO):
         "maritalStatus",
     ]
 
-    HC_EVENT = {
-        "{A5A95612-A7F8-11CF-831A-0800091B5BDA}": "Annotation",
-        "{A5A95646-A7F8-11CF-831A-0800091B5BDA}": "Seizure",
-        "{08784382-C765-11D3-90CE-00104B6F4F70}": "Format change",
-        "{6FF394DA-D1B8-46DA-B78F-866C67CF02AF}": "Photic",
-        "{481DFC97-013C-4BC5-A203-871B0375A519}": "Posthyperventilation",
-        "{725798BF-CD1C-4909-B793-6C7864C27AB7}": "Review progress",
-        "{96315D79-5C24-4A65-B334-E31A95088D55}": "Exam start",
-        "{A5A95608-A7F8-11CF-831A-0800091B5BDA}": "Hyperventilation",
-        "{A5A95617-A7F8-11CF-831A-0800091B5BDA}": "Impedance",
-        "{A5A95645-A7F8-11CF-831A-0800091B5BDA}": "Event Comment",
-        "{C3B68051-EDCF-418C-8D53-27077B92DE22}": "Spike",
-        "{99FFE0AA-B8F9-49E5-8390-8F072F4E00FC}": "EEG Check",
-        "{A5A9560A-A7F8-11CF-831A-0800091B5BDA}": "Print",
-        "{A5A95616-A7F8-11CF-831A-0800091B5BDA}": "Patient Event",
-        "{0DE05C94-7D03-47B9-864F-D586627EA891}": "Eyes closed",
-        "{583AA2C6-1F4E-47CF-A8D4-80C69EB8A5F3}": "Eyes open",
-        "{BAE4550A-8409-4289-9D8A-0D571A206BEC}": "Eating",
-        "{1F3A45A4-4D0F-4CC4-A43A-CAD2BC2D71F2}": "ECG",
-        "{B0BECF64-E669-42B1-AE20-97A8B0BBEE26}": "Toilet",
-        "{A5A95611-A7F8-11CF-831A-0800091B5BDA}": "Fix Electrode",
-        "{08EC3F49-978D-4FE4-AE77-4C421335E5FF}": "Prune",
-        "{0A205CD4-1480-4F02-8AFF-4E4CD3B21078}": "Artifact",
-        "{A5A95609-A7F8-11CF-831A-0800091B5BDA}": "Print D",
-        "{A5A95637-A7F8-11CF-831A-0800091B5BDA}": "Tachycardia",
-        "{A0172995-4A24-401C-AB68-B585474E4C07}": "Seizure",
-        "{FF37D596-5703-43F9-A3F3-FA572C5D958C}": "Spike wave",
-        "{9DF82C59-6520-46E5-940F-16B1282F3DD6}": "EEG Check-theta li T",
-        "{06519E79-3C7B-4535-BA76-2AD76B6C65C8}": "Kom.-*",
-        "{CA4FCAD4-802E-4214-881A-E9C1C6549ABD}": "Arousal",
-        "{A5A95603-A7F8-11CF-831A-0800091B5BDA}": "Blink",
-        "{77A38C02-DCD4-4774-A47D-40437725B278}": "+Anfallsmuster D-?",
-        "{32DB96B9-ED12-429A-B98D-27B2A82AD61F}": "spike wave",
-        "{24387A0E-AA04-40B4-82D4-6D58F24D59AB}": "Anfallsmuster",
-        "{A5A95636-A7F8-11CF-831A-0800091B5BDA}": "Bradycardia",
-        "{93A2CB2C-F420-4672-AA62-18989F768519}": "Detections Inactive",
-        "{8C5D49BA-7105-4355-BF6C-B35B9A4E594A}": "EEG-Check",
-        "{5A946B85-2E1D-46B8-9FB2-C0519C9BE681}": "Zaehneputzen",
-        "{48DA028A-5264-4620-AD03-C8787951E237}": "Bewegt",
-        "{C15CFF61-0326-4276-A08F-0BFC2354E7CC}": "Kratzt",
-        "{F4DD5874-23BA-4FFA-94DD-BE436BB6910F}": "Anfall",
-        "{A5A95610-A7F8-11CF-831A-0800091B5BDA}": "Flash",
-        "{8CB92AA7-A886-4013-8D52-6CD1C71C72B4}": "ETP",
-    }
-
     def __init__(self, filename=""):
         BaseRawIO.__init__(self)
         self.filename = filename
@@ -198,6 +153,7 @@ class NicoletRawIO(BaseRawIO):
         self.header["event_channels"] = np.array(
             [("Event", "0", "event"), ("Epoch", "1", "epoch")], dtype=_event_channel_dtype
         )
+        self.event_kv = self._get_event_list()
         self.events = self._get_events()
         self.montages, self.display = self._get_montage()
         self.raw_signal = self._get_raw_signal()
@@ -509,11 +465,15 @@ class NicoletRawIO(BaseRawIO):
                 fid.seek(8, 1)
                 segment_info["duration"] = self.read_as_list(fid, [("duration", "float64")])
                 fid.seek(128, 1)
-                segment_signal_channels = self._create_signal_channels(dtype=_signal_channel_dtype, seg_index=seg_index, seg_start = date_str)
+                segment_signal_channels = self._create_signal_channels(
+                    dtype=_signal_channel_dtype, seg_index=seg_index, seg_start=date_str
+                )
                 segment_info["signal_channels"] = segment_signal_channels
-                segment_info["ch_names"] = {channel['id'] : channel['name'] for channel in segment_signal_channels}
-                segment_info["sampling_rates"] = {channel['id'] : channel['sampling_rate'] for channel in segment_signal_channels}
-                segment_info["scale"] = {channel['id'] : channel['gain'] for channel in segment_signal_channels}
+                segment_info["ch_names"] = {channel["id"]: channel["name"] for channel in segment_signal_channels}
+                segment_info["sampling_rates"] = {
+                    channel["id"]: channel["sampling_rate"] for channel in segment_signal_channels
+                }
+                segment_info["scale"] = {channel["id"]: channel["gain"] for channel in segment_signal_channels}
                 segment_info["date"] = date_str
                 segment_info["start_date"] = date_str.date()
                 segment_info["start_time"] = date_str.time()
@@ -521,6 +481,45 @@ class NicoletRawIO(BaseRawIO):
                 segments_properties.append(segment_info)
 
         return segments_properties
+
+    def _get_event_list(self):
+
+        event_kv_structure = [
+            [("guid", "uint8", 16)],
+            [("description", "S2", 256), ("abbreviation", "S2", 32)],
+        ]
+
+        events_lookup = {}
+
+        event_info_instance = self._get_index_instances(id_str="EVENTTYPEINFOGUID")
+
+        for i, instance in enumerate(event_info_instance):
+            with open(self.filename, "rb") as fid:
+                offset = instance["offset"]
+                fid.seek(offset)
+                pkt_structure = [
+                    [
+                        ("guid", "uint8", 16),
+                        ("len", "uint64"),
+                    ],
+                    [
+                        ("n_events", "uint32"),
+                    ],
+                ]
+                pkt = self.read_as_dict(fid, pkt_structure[0])
+                pkt["guid"] = self._convert_to_guid(pkt["guid"])
+                fid.seek(720, 1)
+                pkt = pkt | self.read_as_dict(fid, pkt_structure[1])
+                fid.seek(4, 1)
+                for _ in range(pkt["n_events"]):
+                    event_kv = self.read_as_dict(fid, event_kv_structure[0])
+                    event_kv["guid"] = self._convert_to_guid(event_kv["guid"])
+                    fid.seek(16, 1)
+                    event_kv = event_kv | self.read_as_dict(fid, event_kv_structure[1])
+                    events_lookup[event_kv["guid"]] = event_kv
+                    fid.seek(68 * 8, 1)
+
+        self.events_lookup = events_lookup
 
     def _get_events(self):
         """
@@ -568,9 +567,15 @@ class NicoletRawIO(BaseRawIO):
                     event["timestamp"] = (event["date"] - self.segments_properties[0]["date"]).total_seconds()
 
                     event["guid"] = self._convert_to_guid(event["guid"])
-                    event_str = self.HC_EVENT.get(event["guid"], "UNKNOWN")
-
-                    if event["timestamp"] < -1 and event_str == "UNKNOWN":
+                    event_str = self.events_lookup.get(
+                        event["guid"],
+                        {
+                            "guid": event["guid"],
+                            "description": event["guid"],
+                            "abbreviation": event["guid"],
+                        },
+                    )
+                    if event["timestamp"] < -1 and event_str["abbreviation"] == event["guid"]:
                         if pkt["len"] > 1e6:  # Packet Length of more than 1e6 indicates a corrupted event
                             warnings.warn(
                                 f"Corrupted event, only {n_events - 1} events were correctly read", BytesWarning
@@ -589,12 +594,17 @@ class NicoletRawIO(BaseRawIO):
                             break
 
                     n_events += 1
-                    if event_str == "Annotation" or event_str == "Event Comment":
+                    # Annotations or Comments have different names depending on the language settings of the recording system, hence use GUIDs
+                    if event["guid"] in [
+                        "{A5A95612-A7F8-11CF-831A-0800091B5BDA}",
+                        "{A5A95645-A7F8-11CF-831A-0800091B5BDA}",
+                    ]:
                         fid.seek(31, 1)
                         annotation = self.read_as_list(fid, [("annotation", "S2", event["text_length"])])
                         event["label"] = annotation
                     else:
-                        event["label"] = event_str
+                        event["label"] = event_str["abbreviation"]
+                        event["description"] = event_str["description"]
 
                     event["block_index"] = 0
                     seg_index = 0
@@ -620,9 +630,7 @@ class NicoletRawIO(BaseRawIO):
 
         return [events, epochs]
 
-    def _convert_ole_to_datetime(
-        self, timestamp_ole, date_fraction=0, ole_epoch=datetime(1899, 12, 30, 0, 0, 0)
-    ):
+    def _convert_ole_to_datetime(self, timestamp_ole, date_fraction=0, ole_epoch=datetime(1899, 12, 30, 0, 0, 0)):
         """
         Date is saved as OLE in local time. Transform this to timezone-naive datetime object and return it.
         If the timestamp is before the OLE Epoch plus 1 day (1899-12-31 00:00:00) or after 2100 due to a corrupted event, return the datetime object for 1899-12-30 00:00:00
@@ -694,7 +702,7 @@ class NicoletRawIO(BaseRawIO):
         """
         duration_s = self.segments_properties[seg_index]["duration"].total_seconds()
         return [
-            int(channel['sampling_rate'] * duration_s)
+            int(channel["sampling_rate"] * duration_s)
             for channel in self.header["signal_channels"]
             if channel["stream_id"] == str(stream_index)
         ]
@@ -727,18 +735,20 @@ class NicoletRawIO(BaseRawIO):
     def _create_signal_channels_from_all_segments(self):
         per_segment_channels = {}
         for segment_properties in self.segments_properties:
-            for channel in segment_properties['signal_channels']:
-                if channel['name'] not in per_segment_channels.keys():
-                    per_segment_channels[channel['name']] = [channel]
+            for channel in segment_properties["signal_channels"]:
+                if channel["name"] not in per_segment_channels.keys():
+                    per_segment_channels[channel["name"]] = [channel]
                 else:
-                    per_segment_channels[channel['name']].append(channel)
+                    per_segment_channels[channel["name"]].append(channel)
 
         file_channels = []
         for channel_name, channel_info in per_segment_channels.items():
             if len(np.unique([info for info in channel_info])) > 1:
-                warnings.warn(f'Channel {channel_name} has disparate channel metadata between segments, skipping {channel_name}')
+                warnings.warn(
+                    f"Channel {channel_name} has disparate channel metadata between segments, skipping {channel_name}"
+                )
             elif len(channel_info) < self.header["nb_segment"][0]:
-                warnings.warn(f'Channel {channel_name} is not present in all segments, skipping {channel_name}')
+                warnings.warn(f"Channel {channel_name} is not present in all segments, skipping {channel_name}")
             else:
                 file_channels.append(channel_info[0])
 
@@ -748,7 +758,7 @@ class NicoletRawIO(BaseRawIO):
         """
         Create information for signal channels based on channel properties, timestream and signal_properties
         """
-        ts_index = max([i for i, ts_packet in enumerate(self.ts_packets) if ts_packet['date'] <= seg_start])
+        ts_index = max([i for i, ts_packet in enumerate(self.ts_packets) if ts_packet["date"] <= seg_start])
 
         signal_channels = []
         signal_streams = {}
@@ -863,7 +873,9 @@ class NicoletRawIO(BaseRawIO):
                     seg_annotations["name"] = self.patient_info["altID"]
                 seg_annotations["date"] = self.segments_properties[i]["date"]
                 seg_annotations["duration"] = self.segments_properties[i]["duration"].total_seconds()
-                seg_annotations["t_start"] = (self.segments_properties[i]["date"] - bl_annotations["date"]).total_seconds()
+                seg_annotations["t_start"] = (
+                    self.segments_properties[i]["date"] - bl_annotations["date"]
+                ).total_seconds()
 
     def _get_analogsignal_chunk(
         self,
@@ -886,25 +898,45 @@ class NicoletRawIO(BaseRawIO):
             )
 
         if channel_indexes is None:
-            channels = np.array([
-                    channel['id'] for channel in self.header['signal_channels'] if channel["stream_id"] == str(stream_index)
-                ], dtype = np.uint16)
+            channels = np.array(
+                [
+                    channel["id"]
+                    for channel in self.header["signal_channels"]
+                    if channel["stream_id"] == str(stream_index)
+                ],
+                dtype=np.uint16,
+            )
         elif isinstance(channel_indexes, slice):
             if channel_indexes == slice(None):
-                channels = np.array([
-                    channel['id'] for channel in self.header['signal_channels'] if channel["stream_id"] == str(stream_index)
-                ], dtype = np.uint16)
+                channels = np.array(
+                    [
+                        channel["id"]
+                        for channel in self.header["signal_channels"]
+                        if channel["stream_id"] == str(stream_index)
+                    ],
+                    dtype=np.uint16,
+                )
             else:
-                channels = np.array([
-                                channel['id'] for channel in self.header['signal_channels'] if channel["stream_id"] == str(stream_index)
-                            ], dtype = np.uint16)[channel_indexes]
+                channels = np.array(
+                    [
+                        channel["id"]
+                        for channel in self.header["signal_channels"]
+                        if channel["stream_id"] == str(stream_index)
+                    ],
+                    dtype=np.uint16,
+                )[channel_indexes]
         else:
             channel_indexes = np.asarray(channel_indexes)
             if any(channel_indexes < 0):
                 raise IndexError("Channel Indices cannot be negative")
-            stream_channel_indexes = np.array([
-                            int(channel['id']) for channel in self.header['signal_channels'] if channel["stream_id"] == str(stream_index)
-                        ], dtype = np.uint16)
+            stream_channel_indexes = np.array(
+                [
+                    int(channel["id"])
+                    for channel in self.header["signal_channels"]
+                    if channel["stream_id"] == str(stream_index)
+                ],
+                dtype=np.uint16,
+            )
             channels_exist = np.isin(channel_indexes, range(len(stream_channel_indexes)))
             if not np.all(channels_exist):
                 raise IndexError(
@@ -923,7 +955,7 @@ class NicoletRawIO(BaseRawIO):
         cum_segment_duration = [0] + list(
             np.cumsum([(segment["duration"].total_seconds()) for segment in self.segments_properties])
         )
-        data = np.empty([(i_stop - i_start) * len(channels)], dtype = self.raw_signal.dtype)
+        data = np.empty([(i_stop - i_start) * len(channels)], dtype=self.raw_signal.dtype)
         section_slices = []
         for channel_index in channels:
             current_samplingrate = self.segments_properties[seg_index]["sampling_rates"][str(channel_index)]
