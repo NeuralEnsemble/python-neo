@@ -1603,8 +1603,10 @@ class BaseRawWithBufferApiIO(BaseRawIO):
         # Get time_axis to determine which dimension is time
         time_axis = buffer_desc.get("time_axis", 0)
 
-        i_start = i_start or 0
-        i_stop = i_stop or buffer_desc["shape"][time_axis]
+        if i_start is None:
+            i_start = 0
+        if i_stop is None:
+            i_stop = buffer_desc["shape"][time_axis]
 
         if buffer_desc["type"] == "raw":
 
