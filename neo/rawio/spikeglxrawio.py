@@ -637,6 +637,13 @@ def read_meta_file(meta_file):
     return meta
 
 
+def _require_meta_list(meta_file, meta, name):
+    value = meta[name]
+    if isinstance(value, str):
+        raise ValueError(f"SpikeGLX metadata file {meta_file} has list field {name!r} without its required '~' prefix.")
+    return value
+
+
 def extract_stream_info(meta_file, meta):
     """Extract info from the meta dict"""
 
@@ -690,8 +697,9 @@ def extract_stream_info(meta_file, meta):
                 index_imroTbl = 3
             elif stream_kind == "lf":
                 index_imroTbl = 4
+            imro_table = _require_meta_list(meta_file, meta, "imroTbl") if num_chan > 1 else ()
             for c in range(num_chan - 1):
-                v = meta["imroTbl"][c].split(" ")[index_imroTbl]
+                v = imro_table[c].split(" ")[index_imroTbl]
                 per_channel_gain[c] = 1.0 / float(v)
             gain_factor = float(meta["imAiRangeMax"]) / 512
             channel_gains = gain_factor * per_channel_gain * 1e6
@@ -776,7 +784,7 @@ def extract_stream_info(meta_file, meta):
     # All non-production probes (phase 3B onwards) have "typeThis", otherwise revert to file parsing
     info["device_kind"] = meta.get("typeThis", device.split(".")[0])
     info["units"] = units
-    info["channel_names"] = [txt.split(";")[0] for txt in meta["snsChanMap"]]
+    info["channel_names"] = [txt.split(";")[0] for txt in _require_meta_list(meta_file, meta, "snsChanMap")]
     info["channel_gains"] = channel_gains
     info["channel_offsets"] = np.zeros(info["num_chan"])
     info["has_sync_trace"] = has_sync_trace
