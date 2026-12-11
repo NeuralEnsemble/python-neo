@@ -4,7 +4,7 @@ version = "0.15.0dev"
 authors = [{name = "Neo authors and contributors"}]
 description = "Neo is a package for representing electrophysiology data in Python, together with support for reading a wide range of neurophysiology file formats"
 readme = "README.rst"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = "BSD-3-Clause"
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -13,7 +13,6 @@ classifiers = [
     "Intended Audience :: Science/Research",
     "Natural Language :: English",
     "Topic :: Scientific/Engineering",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -23,7 +22,7 @@ classifiers = [
 
 dependencies = [
     "packaging",
-    "numpy>=1.25.2",
+    "numpy>=2.0",
     "quantities>=0.16.4"
 ]
 
@@ -65,7 +64,7 @@ test = [
     "coverage",
     "coveralls",
     "pillow",
-    "sonpy; platform_system=='Windows' or python_version>='3.14'",
+    "sonpy; (platform_system=='Windows' and platform_machine!='ARM64') or (python_version>='3.14' and platform_machine=='x86_64' and (platform_system=='Linux' or platform_system=='Darwin'))",
     "pynwb",
     "probeinterface",
     "zugbruecke>=0.2",
@@ -99,7 +98,8 @@ neomatlabio = ["scipy>=1.0.0"]
 nixio = ["nixio>=1.5.0"]
 tiffio = ["pillow"]
 edf = ["pyedflib"]
-ced = ["sonpy"]
+# sonpy binaries exist only for Windows x64, and from Python 3.14 for Linux and macOS on x86_64 (the macOS "universal2" wheel holds only x86_64 code); same marker as in `test`
+ced = ["sonpy; (platform_system=='Windows' and platform_machine!='ARM64') or (python_version>='3.14' and platform_machine=='x86_64' and (platform_system=='Linux' or platform_system=='Darwin'))"]
 nwb = ["pynwb"]
 maxwell = ["h5py"]
 biocam = ["h5py"]
@@ -125,7 +125,7 @@ all = [
     "pytest",
     "pytest-cov",
     "scipy>=1.0.0",
-    "sonpy",
+    "sonpy; (platform_system=='Windows' and platform_machine!='ARM64') or (python_version>='3.14' and platform_machine=='x86_64' and (platform_system=='Linux' or platform_system=='Darwin'))",
     "tqdm",
     "wenv; sys_platform!='win32'",
     "zugbruecke>=0.2; sys_platform!='win32'",
