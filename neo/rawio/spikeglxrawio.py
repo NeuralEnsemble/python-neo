@@ -207,9 +207,10 @@ class SpikeGLXRawIO(BaseRawWithBufferApiIO):
             # If a sync trace is present, slice the last channel out of the parent
             # stream and expose it as the companion -SYNC stream sharing the same buffer.
             if "nidq" not in stream_name and info["has_sync_trace"]:
-                self._stream_buffer_slice[stream_id] = slice(0, -1)
+                num_sync_channels = info["num_sync_channels"]
+                self._stream_buffer_slice[stream_id] = slice(0, -num_sync_channels)
                 sync_stream_id = f"{stream_name}-SYNC"
-                self._stream_buffer_slice[sync_stream_id] = slice(-1, None)
+                self._stream_buffer_slice[sync_stream_id] = slice(-num_sync_channels, None)
 
         signal_buffers = np.array(signal_buffers, dtype=_signal_buffer_dtype)
 
@@ -641,14 +642,17 @@ def extract_stream_info(meta_file, meta):
     """Extract info from the meta dict"""
 
     num_chan = int(meta["nSavedChans"])
+    num_sync_channels = 0
     if "snsApLfSy" in meta:
         # AP and LF meta have this field
         ap, lf, sy = [int(s) for s in meta["snsApLfSy"].split(",")]
-        has_sync_trace = sy == 1
+        has_sync_trace = sy >= 1
+        num_sync_channels = sy
     elif "snsXaDwSy" in meta:
         # OneBox case
         xa, dw, sy = [int(s) for s in meta["snsXaDwSy"].split(",")]
-        has_sync_trace = sy == 1
+        has_sync_trace = sy >= 1
+        num_sync_channels = sy
     else:
         # NIDQ case
         has_sync_trace = False
@@ -690,7 +694,7 @@ def extract_stream_info(meta_file, meta):
                 index_imroTbl = 3
             elif stream_kind == "lf":
                 index_imroTbl = 4
-            for c in range(num_chan - 1):
+            for c in range(num_chan - num_sync_channels):
                 v = meta["imroTbl"][c].split(" ")[index_imroTbl]
                 per_channel_gain[c] = 1.0 / float(v)
             gain_factor = float(meta["imAiRangeMax"]) / 512
@@ -700,8 +704,9 @@ def extract_stream_info(meta_file, meta):
             # https://github.com/billkarsh/SpikeGLX/blob/15ec8898e17829f9f08c226bf04f46281f106e5f/Markdown/Metadata_30.md#imec
             # We allow also LF streams for NP2.0 because CatGT can produce them
             # See: https://github.com/SpikeInterface/spikeinterface/issues/1949
+            channel_slice = slice(0, num_chan - num_sync_channels)
             if "imChan0apGain" in meta:
-                per_channel_gain[:-1] = 1 / float(meta["imChan0apGain"])
+                per_channel_gain[channel_slice] = 1 / float(meta["imChan0apGain"])
             else:
                 # For 2.0+ probes, the gain is not configurable, so we can take it directly from the probe features.
                 gain_list = features["ap_gain_list"].split(",")
@@ -711,7 +716,7 @@ def extract_stream_info(meta_file, meta):
                         f"since gain is not configurable for NP 2.0 probes. Gain list: {gain_list}"
                     )
                 default_gain = float(gain_list[0])
-                per_channel_gain[:-1] = 1 / default_gain
+                per_channel_gain[channel_slice] = 1 / default_gain
             max_int = int(meta["imMaxInt"]) if "imMaxInt" in meta else 8192
             gain_factor = float(meta["imAiRangeMax"]) / max_int
             channel_gains = gain_factor * per_channel_gain * 1e6
@@ -780,6 +785,7 @@ def extract_stream_info(meta_file, meta):
     info["channel_gains"] = channel_gains
     info["channel_offsets"] = np.zeros(info["num_chan"])
     info["has_sync_trace"] = has_sync_trace
+    info["num_sync_channels"] = num_sync_channels
     info["probe_slot"] = int(probe_slot) if probe_slot else None
     info["probe_port"] = int(probe_port) if probe_port else None
     info["probe_dock"] = int(probe_dock) if probe_dock else None
