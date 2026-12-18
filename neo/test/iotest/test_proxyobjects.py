@@ -233,6 +233,60 @@ class TestEpochProxy(BaseProxyTest):
         assert "nickname" in proxy_epoch.annotations
 
 
+class TestProxyArrayAnnotate(BaseProxyTest):
+    def test_analogsignal_proxy_array_annotate(self):
+        proxy_anasig = AnalogSignalProxy(
+            rawio=self.reader,
+            stream_index=0,
+            inner_stream_channels=None,
+            block_index=0,
+            seg_index=0,
+        )
+        nb_channels = proxy_anasig.shape[-1]
+        quality = [f"q{i}" for i in range(nb_channels)]
+
+        proxy_anasig.array_annotate(quality=quality)
+        assert np.array_equal(proxy_anasig.array_annotations["quality"], quality)
+        # annotations already present are kept
+        assert "channel_names" in proxy_anasig.array_annotations
+
+        # the annotations are copied to the loaded signal, also when channels are selected
+        anasig = proxy_anasig.load()
+        assert np.array_equal(anasig.array_annotations["quality"], quality)
+        anasig = proxy_anasig.load(channel_indexes=[0, 3])
+        assert np.array_equal(anasig.array_annotations["quality"], [quality[0], quality[3]])
+
+        with self.assertRaises(ValueError):
+            proxy_anasig.array_annotate(quality=["q0", "q1"])
+
+    def test_spiketrain_proxy_array_annotate(self):
+        proxy_sptr = SpikeTrainProxy(rawio=self.reader, spike_channel_index=0, block_index=0, seg_index=0)
+        amplitudes = np.arange(proxy_sptr.shape[0])
+
+        proxy_sptr.array_annotate(peak_amplitude=amplitudes)
+        assert np.array_equal(proxy_sptr.array_annotations["peak_amplitude"], amplitudes)
+        assert "amplitudes" in proxy_sptr.array_annotations
+
+        sptr = proxy_sptr.load()
+        assert np.array_equal(sptr.array_annotations["peak_amplitude"], amplitudes)
+
+        with self.assertRaises(ValueError):
+            proxy_sptr.array_annotate(peak_amplitude=[1, 2])
+
+    def test_event_and_epoch_proxy_array_annotate(self):
+        proxy_event = EventProxy(rawio=self.reader, event_channel_index=0, block_index=0, seg_index=0)
+        codes = np.arange(proxy_event.shape[0])
+        proxy_event.array_annotate(code=codes)
+        assert np.array_equal(proxy_event.array_annotations["code"], codes)
+        assert np.array_equal(proxy_event.load().array_annotations["code"], codes)
+
+        proxy_epoch = EpochProxy(rawio=self.reader, event_channel_index=1, block_index=0, seg_index=0)
+        codes = np.arange(proxy_epoch.shape[0])
+        proxy_epoch.array_annotate(code=codes)
+        assert np.array_equal(proxy_epoch.array_annotations["code"], codes)
+        assert np.array_equal(proxy_epoch.load().array_annotations["code"], codes)
+
+
 class TestSegmentWithProxy(BaseProxyTest):
     def test_segment_with_proxy(self):
         seg = Segment()
