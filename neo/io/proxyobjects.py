@@ -46,6 +46,27 @@ class BaseProxy(BaseNeo):
 
         BaseNeo.__init__(self, **annotations)
 
+    def array_annotate(self, **array_annotations):
+        """
+        Add array annotations (annotations for individual data points) as arrays to a proxy
+        object, in the same way as :meth:`neo.core.dataobject.DataObject.array_annotate`.
+
+        For :class:`AnalogSignalProxy` the annotations are per channel, for the other proxy
+        objects they are per spike, event or epoch.
+
+        Parameters
+        ----------
+        **array_annotations: dict
+            Series of keyword annotations to add to the object
+
+        Examples
+        --------
+        >>> proxy.array_annotate(channel_quality=['good', 'bad', 'good'])
+        >>> proxy.array_annotations['channel_quality'][1]
+        'bad'
+        """
+        self.array_annotations.update(array_annotations)
+
     def load(self, time_slice=None, **kwargs):
         # should be implemented by subclass
         raise NotImplementedError
