@@ -316,9 +316,11 @@ class BaseNeo:
 
         Example:
 
-        >>> obj.annotate(key1=value0, key2=value1)
-        >>> obj.key2
-        value2
+        >>> from neo.core import Segment
+        >>> obj = Segment()
+        >>> obj.annotate(key1="value0", key2="value1")
+        >>> obj.annotations["key2"]
+        'value1'
         """
         _check_annotations(annotations)
         self.annotations.update(annotations)

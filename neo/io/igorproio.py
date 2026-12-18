@@ -208,7 +208,7 @@ def key_value_string_parser(itemsep=";", kvsep=":"):
 
         >>> parse = key_value_string_parser(itemsep=";", kvsep=":")
         >>> parse("a:2;b:3")
-        {'a': 2, 'b': 3}
+        {'a': '2', 'b': '3'}
     """
 
     def parser(s):

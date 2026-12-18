@@ -44,10 +44,8 @@ class ImageSequence(BaseSignal):
         >>> image_sequence = ImageSequence(img_sequence_array, units='V',
         ...                                sampling_rate=1 * pq.Hz,
         ...                                spatial_scale=1 * pq.micrometer)
-        >>> image_sequence
-        ImageSequence 10 frames with width 20 px and height 20 px; units V; datatype int64
-        sampling rate: 1.0
-        spatial_scale: 1.0
+        >>> image_sequence.shape
+        (10, 20, 20)
         >>> image_sequence.spatial_scale
         array(1.) * um
 

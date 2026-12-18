@@ -265,7 +265,12 @@ class SpikeTrainList(ObjectList):
 
         Examples
         --------
-        # with SpikeTrainList stl with two SpikeTrains
+        >>> import quantities as pq
+        >>> from neo.core import SpikeTrain
+        >>> stl = SpikeTrainList(items=(
+        ...     SpikeTrain([0.5, 0.6], units="ms", t_start=0 * pq.ms, t_stop=100.0 * pq.ms),
+        ...     SpikeTrain([0.7, 11.2], units="ms", t_start=0 * pq.ms, t_stop=100.0 * pq.ms),
+        ... ))
         >>> len(stl)
         2
         >>> stl.append(SpikeTrain([0.5, 0.6, 23.6, 99.2], units="ms", t_start=0 * pq.ms, t_stop=100.0 * pq.ms))
@@ -288,7 +293,17 @@ class SpikeTrainList(ObjectList):
 
         Examples
         --------
-        # with SpikeTrainList stl with two SpikeTrains and stl_other with three SpikeTrains
+        >>> import quantities as pq
+        >>> from neo.core import SpikeTrain
+        >>> stl = SpikeTrainList(items=(
+        ...     SpikeTrain([0.5, 0.6], units="ms", t_start=0 * pq.ms, t_stop=100.0 * pq.ms),
+        ...     SpikeTrain([0.7, 11.2], units="ms", t_start=0 * pq.ms, t_stop=100.0 * pq.ms),
+        ... ))
+        >>> stl_other = SpikeTrainList(items=(
+        ...     SpikeTrain([1.1], units="ms", t_start=0 * pq.ms, t_stop=100.0 * pq.ms),
+        ...     SpikeTrain([2.2], units="ms", t_start=0 * pq.ms, t_stop=100.0 * pq.ms),
+        ...     SpikeTrain([3.3], units="ms", t_start=0 * pq.ms, t_stop=100.0 * pq.ms),
+        ... ))
         >>> len(stl)
         2
         >>> len(stl_other)

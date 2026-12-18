@@ -208,7 +208,10 @@ class Container(BaseNeo):
         Return the container's ObjectList with the given (private) attribute name
 
         Example:
+        >>> from neo.core import Segment
+        >>> segment = Segment()
         >>> segment._get_object_list("_analogsignals")
+        []
         """
         return getattr(self, name)
 
@@ -217,7 +220,14 @@ class Container(BaseNeo):
         Set the contents of the container's ObjectList with the given (private) attribute name
 
         Example:
+        >>> import quantities as pq
+        >>> from neo.core import Segment, AnalogSignal
+        >>> segment = Segment()
+        >>> sig1 = AnalogSignal([1, 2, 3], units="mV", sampling_rate=1 * pq.Hz)
+        >>> sig2 = AnalogSignal([4, 5, 6], units="mV", sampling_rate=1 * pq.Hz)
         >>> segment._set_object_list("_analogsignals", [sig1, sig2])
+        >>> len(segment.analogsignals)
+        2
         """
         if isinstance(value, list):
             object_list = getattr(self, name)
@@ -390,11 +400,25 @@ class Container(BaseNeo):
 
         Examples::
 
-            >>> obj.filter(name="Vm")
+            >>> import neo
+            >>> import quantities as pq
+            >>> from neo.core import Segment, AnalogSignal, SpikeTrain
+            >>> obj = Segment()
+            >>> sig1 = AnalogSignal([1, 2, 3], units="mV", sampling_rate=1 * pq.Hz, name="Vm")
+            >>> sig1.annotate(myannotation=3)
+            >>> obj.analogsignals.append(sig1)
+            >>> obj.analogsignals.append(AnalogSignal([4, 5, 6], units="mV", sampling_rate=1 * pq.Hz, name="Im"))
+            >>> obj.spiketrains.append(SpikeTrain([1, 2], units="ms", t_stop=10))
+            >>> [sig.name for sig in obj.filter(name="Vm")]
+            ['Vm']
             >>> obj.filter(objects=neo.SpikeTrain)
-            >>> obj.filter(targdict={'myannotation':3})
-            >>> obj.filter(name=neo.core.filters.Equal(5))
-            >>> obj.filter({'name': neo.core.filters.LessThan(5)})
+            <SpikeTrainList>
+            >>> [sig.name for sig in obj.filter(targdict={'myannotation': 3})]
+            ['Vm']
+            >>> [sig.name for sig in obj.filter({"myannotation": neo.core.filters.Equals(3)})]
+            ['Vm']
+            >>> [sig.name for sig in obj.filter({"myannotation": neo.core.filters.LessThan(3)})]
+            []
         """
 
         if isinstance(targdict, str):

@@ -312,13 +312,13 @@ class SpikeTrain(DataObject):
     >>> train2 = train[1:3]
     >>>
     >>> train.t_start
-    array(0.0) * s
+    array(0.) * s
     >>> train.t_stop
-    array(10.0) * s
+    array(10.) * s
     >>> train
-    <SpikeTrain(array([ 3.,  4.,  5.]) * s, [0.0 s, 10.0 s])>
+    <SpikeTrain(array([3., 4., 5.]) * s, [0.0 s, 10.0 s])>
     >>> train2
-    <SpikeTrain(array([ 4.,  5.]) * s, [0.0 s, 10.0 s])>
+    <SpikeTrain(array([4., 5.]) * s, [0.0 s, 10.0 s])>
 
     """
 

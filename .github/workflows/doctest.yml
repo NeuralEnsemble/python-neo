@@ -1,0 +1,47 @@
+name: NeoDocTest
+
+on:
+  pull_request:
+    branches: [master]
+    types: [synchronize, opened, reopened, ready_for_review]
+    paths:
+      - 'neo/**'
+      - 'pyproject.toml'
+      - '.github/workflows/**'
+
+  # run checks on any change of master, including merge of PRs
+  push:
+    branches: [master]
+
+concurrency: # Cancel previous workflows on the same pull request
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  doctest:
+    runs-on: ubuntu-latest
+
+    steps:
+        - name: Set up Python
+          uses: actions/setup-python@v7
+          with:
+            python-version: '3.13'
+
+        - name: Checkout repository
+          uses: actions/checkout@v7
+
+        - name: Install dependencies
+          run: |
+            python -m pip install --upgrade pip
+            pip install pytest
+            pip install .
+
+        - name: Run docstring examples
+          # Only modules whose docstring examples can run without recording files
+          # or optional dependencies are listed here.
+          run: |
+            pytest --doctest-modules -p no:cacheprovider \
+              -o "doctest_optionflags=ELLIPSIS NORMALIZE_WHITESPACE" \
+              neo/core neo/utils \
+              neo/io/igorproio.py neo/io/nwbio.py neo/io/proxyobjects.py \
+              neo/rawio/examplerawio.py

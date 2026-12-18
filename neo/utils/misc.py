@@ -61,16 +61,23 @@ def get_events(container, **properties):
         >>> seg.events = [event]
 
         # Will return a list with the complete event object
-        >>> get_events(seg, event_type='trial start')
+        >>> events = get_events(seg, event_type='trial start')
+        >>> events[0].times
+        array([ 0.5, 10. , 25.2]) * s
 
         # Will return an empty list
         >>> get_events(seg, event_type='trial stop')
+        []
 
         # Will return a list with an Event object, but only with trial 2
-        >>> get_events(seg, trial_id=2)
+        >>> events = get_events(seg, trial_id=2)
+        >>> events[0].times
+        array([10.]) * s
 
         # Will return a list with an Event object, but only with trials 1 and 2
-        >>> get_events(seg, trial_id=[1, 2])
+        >>> events = get_events(seg, trial_id=[1, 2])
+        >>> events[0].times
+        array([ 0.5, 10. ]) * s
     """
     if isinstance(container, neo.Segment):
         return _get_from_list(container.events, prop=properties)
@@ -133,17 +140,24 @@ def get_epochs(container, **properties):
         >>> seg = neo.Segment()
         >>> seg.epochs = [epoch]
 
-        # Will return a list with the complete event object
-        >>> get_epochs(seg, epoch_type='complete trial')
+        # Will return a list with the complete epoch object
+        >>> epochs = get_epochs(seg, epoch_type='complete trial')
+        >>> epochs[0].times
+        array([ 0.5, 10. , 25.2]) * s
 
         # Will return an empty list
         >>> get_epochs(seg, epoch_type='error trial')
+        []
 
-        # Will return a list with an Event object, but only with trial 2
-        >>> get_epochs(seg, trial_id=2)
+        # Will return a list with an Epoch object, but only with trial 2
+        >>> epochs = get_epochs(seg, trial_id=2)
+        >>> epochs[0].times
+        array([10.]) * s
 
-        # Will return a list with an Event object, but only with trials 1 and 2
-        >>> get_epochs(seg, trial_id=[1, 2])
+        # Will return a list with an Epoch object, but only with trials 1 and 2
+        >>> epochs = get_epochs(seg, trial_id=[1, 2])
+        >>> epochs[0].times
+        array([ 0.5, 10. ]) * s
     """
     if isinstance(container, neo.Segment):
         return _get_from_list(container.epochs, prop=properties)

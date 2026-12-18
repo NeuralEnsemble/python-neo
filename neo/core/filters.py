@@ -181,7 +181,11 @@ class InRange(FilterCondition):
     Examples
     --------
 
-    >>> InRange(lower_bound, upper_bound, left_closed=False, right_closed=False)
+    >>> is_in_range = InRange(0, 5, left_closed=False, right_closed=False)
+    >>> is_in_range.evaluate(3)
+    True
+    >>> is_in_range.evaluate(7)
+    False
     """
 
     def __init__(

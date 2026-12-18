@@ -197,9 +197,12 @@ class DataObject(BaseNeo, pq.Quantity):
 
         Examples
         --------
+        >>> import numpy as np
+        >>> from neo.core import SpikeTrain
+        >>> obj = SpikeTrain([0.1, 0.2, 0.3], units='s', t_stop=1.0)
         >>> obj.array_annotate(code=['a', 'b', 'a'], category=[2, 1, 1])
-        >>> obj.array_annotations['code'][1]
-        'b'
+        >>> print(obj.array_annotations['code'][1])
+        b
         """
 
         self.array_annotations.update(array_annotations)
@@ -220,9 +223,12 @@ class DataObject(BaseNeo, pq.Quantity):
 
         Examples
         --------
+        >>> import numpy as np
+        >>> from neo.core import SpikeTrain
+        >>> obj = SpikeTrain([0.1, 0.2, 0.3], units='s', t_stop=1.0)
         >>> obj.array_annotate(code=['a', 'b', 'a'], category=[2, 1, 1])
-        >>> obj.array_annotations_at_index(1)
-        {code='b', category=1}
+        >>> {key: value.item() for key, value in obj.array_annotations_at_index(1).items()}
+        {'code': 'b', 'category': 1}
         """
 
         # Taking only a part of the array annotations
