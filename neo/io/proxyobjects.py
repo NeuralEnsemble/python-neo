@@ -61,9 +61,19 @@ class BaseProxy(BaseNeo):
 
         Examples
         --------
-        >>> proxy.array_annotate(channel_quality=['good', 'bad', 'good'])
-        >>> proxy.array_annotations['channel_quality'][1]
-        'bad'
+        >>> from neo.rawio.examplerawio import ExampleRawIO
+        >>> reader = ExampleRawIO(filename='fake.fake')
+        >>> reader.parse_header()
+        >>> proxy = AnalogSignalProxy(rawio=reader,
+        ...                           stream_index=0,
+        ...                           block_index=0,
+        ...                           seg_index=0)
+        >>> proxy.shape
+        (100000, 8)
+        >>> proxy.array_annotate(channel_quality=['good', 'bad', 'good', 'good',
+        ...                                      'good', 'good', 'good', 'good'])
+        >>> print(proxy.array_annotations['channel_quality'][1])
+        bad
         """
         self.array_annotations.update(array_annotations)
 
