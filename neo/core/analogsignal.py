@@ -108,10 +108,10 @@ class AnalogSignal(BaseSignal):
         >>>
         >>> sigarr
         <AnalogSignal(array([[1, 2, 3],
-              [4, 5, 6]]) * mV, [0.0 s, 2.0 s], sampling rate: 1.0 Hz)>
+               [4, 5, 6]]) * V, [0.0 s, 2.0 s], sampling rate: 1.0 Hz)>
         >>> sigarr[:,1]
-        <AnalogSignal(array([2, 5]) * V, [0.0 s, 2.0 s],
-            sampling rate: 1.0 Hz)>
+        <AnalogSignal(array([[2],
+               [5]]) * V, [0.0 s, 2.0 s], sampling rate: 1.0 Hz)>
         >>> sigarr[1, 1]
         array(5) * V
 

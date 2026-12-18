@@ -83,7 +83,7 @@ class Epoch(DataObject):
         >>> epc.times
         array([  0.,  10.,  20.]) * s
         >>> epc.durations
-        array([ 10.,   5.,   7.]) * ms
+        array([10.,  5.,  7.]) * ms
         >>> epc.labels
         array(['btn0', 'btn1', 'btn2'],
               dtype='<U4')

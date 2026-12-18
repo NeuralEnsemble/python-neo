@@ -78,14 +78,26 @@ class ExampleRawIO(BaseRawIO):
         >>> r = neo.rawio.ExampleRawIO(filename='itisafake.nof')
         >>> r.parse_header()
         >>> print(r)
+        ExampleRawIO: itisafake.nof
+        nb_block: 2
+        nb_segment:  [2, 3]
+        signal_streams: [stream 0 (chans: 8), stream 1 (chans: 8)]
+        signal_channels: [ch0, ch1, ch2, ch3 ... ch12 , ch13 , ch14 , ch15]
+        spike_channels: [unit0, unit1, unit2]
+        event_channels: [Some events, Some epochs]
+        <BLANKLINE>
         >>> raw_chunk = r.get_analogsignal_chunk(block_index=0, seg_index=0,
-                            i_start=0, i_stop=1024,  channel_names=channel_names)
-        >>> float_chunk = reader.rescale_signal_raw_to_float(raw_chunk, dtype='float64',
-                            channel_indexes=[0, 3, 6])
-        >>> spike_timestamp = reader.spike_timestamps(spike_channel_index=0,
-                            t_start=None, t_stop=None)
-        >>> spike_times = reader.rescale_spike_timestamp(spike_timestamp, 'float64')
-        >>> ev_timestamps, _, ev_labels = reader.event_timestamps(event_channel_index=0)
+        ...                                      i_start=0, i_stop=1024, stream_index=0,
+        ...                                      channel_indexes=[0, 3, 6])
+        >>> float_chunk = r.rescale_signal_raw_to_float(raw_chunk, dtype='float64',
+        ...                                             stream_index=0,
+        ...                                             channel_indexes=[0, 3, 6])
+        >>> spike_timestamps = r.get_spike_timestamps(block_index=0, seg_index=0,
+        ...                                           spike_channel_index=0,
+        ...                                           t_start=None, t_stop=None)
+        >>> spike_times = r.rescale_spike_timestamp(spike_timestamps, 'float64')
+        >>> ev_timestamps, _, ev_labels = r.get_event_timestamps(block_index=0, seg_index=0,
+        ...                                                      event_channel_index=0)
 
     """
 

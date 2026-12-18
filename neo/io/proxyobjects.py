@@ -77,13 +77,20 @@ class AnalogSignalProxy(BaseProxy):
         a pq.CompoundUnit().
 
     Usage:
-    >>> proxy_anasig = AnalogSignalProxy(rawio=self.reader,
-                                         global_channel_indexes=None,
-                                         block_index=0,
-                                         seg_index=0)
+    >>> from neo.rawio.examplerawio import ExampleRawIO
+    >>> reader = ExampleRawIO(filename='fake.fake')
+    >>> reader.parse_header()
+    >>> proxy_anasig = AnalogSignalProxy(rawio=reader,
+    ...                                  stream_index=0,
+    ...                                  block_index=0,
+    ...                                  seg_index=0)
+    >>> proxy_anasig.shape
+    (100000, 8)
     >>> anasig = proxy_anasig.load()
     >>> slice_of_anasig = proxy_anasig.load(time_slice=(1.*pq.s, 2.*pq.s))
-    >>> some_channel_of_anasig = proxy_anasig.load(channel_indexes=[0,5,10])
+    >>> some_channel_of_anasig = proxy_anasig.load(channel_indexes=[0, 5])
+    >>> some_channel_of_anasig.shape
+    (100000, 2)
 
     """
 
@@ -328,8 +335,13 @@ class SpikeTrainProxy(BaseProxy):
         of clock in int64) or the rescale to seconds.
 
     Usage:
-    >>> proxy_sptr = SpikeTrainProxy(rawio=self.reader, unit_channel=0,
-                        block_index=0, seg_index=0,)
+    >>> from neo.rawio.examplerawio import ExampleRawIO
+    >>> reader = ExampleRawIO(filename='fake.fake')
+    >>> reader.parse_header()
+    >>> proxy_sptr = SpikeTrainProxy(rawio=reader, spike_channel_index=0,
+    ...                              block_index=0, seg_index=0)
+    >>> proxy_sptr.shape
+    (20,)
     >>> sptr = proxy_sptr.load()
     >>> slice_of_sptr = proxy_sptr.load(time_slice=(1.*pq.s, 2.*pq.s))
 
@@ -558,8 +570,13 @@ class EventProxy(_EventOrEpoch):
       * only a slice of time
 
     Usage:
-    >>> proxy_event = EventProxy(rawio=self.reader, event_channel_index=0,
-                        block_index=0, seg_index=0,)
+    >>> from neo.rawio.examplerawio import ExampleRawIO
+    >>> reader = ExampleRawIO(filename='fake.fake')
+    >>> reader.parse_header()
+    >>> proxy_event = EventProxy(rawio=reader, event_channel_index=0,
+    ...                          block_index=0, seg_index=0)
+    >>> proxy_event.shape
+    (6,)
     >>> event = proxy_event.load()
     >>> slice_of_event = proxy_event.load(time_slice=(1.*pq.s, 2.*pq.s))
 
@@ -586,8 +603,13 @@ class EpochProxy(_EventOrEpoch):
       * only a slice of time
 
     Usage:
-    >>> proxy_epoch = EpochProxy(rawio=self.reader, event_channel_index=0,
-                        block_index=0, seg_index=0,)
+    >>> from neo.rawio.examplerawio import ExampleRawIO
+    >>> reader = ExampleRawIO(filename='fake.fake')
+    >>> reader.parse_header()
+    >>> proxy_epoch = EpochProxy(rawio=reader, event_channel_index=1,
+    ...                          block_index=0, seg_index=0)
+    >>> proxy_epoch.shape
+    (10,)
     >>> epoch = proxy_epoch.load()
     >>> slice_of_epoch = proxy_epoch.load(time_slice=(1.*pq.s, 2.*pq.s))
 

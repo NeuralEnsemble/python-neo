@@ -45,7 +45,12 @@ class CircularRegionOfInterest(RegionOfInterest):
 
     *Usage:*
 
-    >>> roi = CircularRegionOfInterest(20.0, 20.0, radius=5.0)
+    >>> import numpy as np
+    >>> import quantities as pq
+    >>> from neo.core import ImageSequence
+    >>> image_sequence = ImageSequence(np.ones((10, 20, 20)), units="V", sampling_rate=1 * pq.Hz,
+    ...                                spatial_scale=1 * pq.um)
+    >>> roi = CircularRegionOfInterest(image_sequence, 10.0, 10.0, radius=5.0)
     >>> signal = image_sequence.signal_from_region(roi)
 
     *Required attributes/properties*:
@@ -93,7 +98,12 @@ class RectangularRegionOfInterest(RegionOfInterest):
 
     *Usage:*
 
-    >>> roi = RectangularRegionOfInterest(20.0, 20.0, width=5.0, height=5.0)
+    >>> import numpy as np
+    >>> import quantities as pq
+    >>> from neo.core import ImageSequence
+    >>> image_sequence = ImageSequence(np.ones((10, 20, 20)), units="V", sampling_rate=1 * pq.Hz,
+    ...                                spatial_scale=1 * pq.um)
+    >>> roi = RectangularRegionOfInterest(image_sequence, 10.0, 10.0, width=5.0, height=5.0)
     >>> signal = image_sequence.signal_from_region(roi)
 
     *Required attributes/properties*:
@@ -148,10 +158,16 @@ class PolygonRegionOfInterest(RegionOfInterest):
 
     *Usage:*
 
+    >>> import numpy as np
+    >>> import quantities as pq
+    >>> from neo.core import ImageSequence
+    >>> image_sequence = ImageSequence(np.ones((10, 20, 20)), units="V", sampling_rate=1 * pq.Hz,
+    ...                                spatial_scale=1 * pq.um)
     >>> roi = PolygonRegionOfInterest(
-    ...     (20.0, 20.0),
-    ...     (30.0, 20.0),
-    ...     (25.0, 25.0)
+    ...     image_sequence,
+    ...     (5.0, 5.0),
+    ...     (15.0, 5.0),
+    ...     (10.0, 15.0)
     ... )
     >>> signal = image_sequence.signal_from_region(roi)
 

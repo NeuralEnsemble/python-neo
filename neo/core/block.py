@@ -29,7 +29,7 @@ class Block(Container):
         >>> import numpy as np
         >>>
         >>> # create a Block with 3 Segment and 2 Group objects
-        ,,, blk = Block()
+        >>> blk = Block()
         >>> for ind in range(3):
         ...     seg = Segment(name='segment %d' % ind, index=ind)
         ...     blk.segments.append(seg)
