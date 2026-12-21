@@ -25,6 +25,7 @@ Classes:
 * :attr:`ElanRawIO`
 * :attr:`IntanRawIO`
 * :attr:`MaxwellRawIO`
+* :attr:`Med64RawIO`
 * :attr:`MedRawIO`
 * :attr:`MEArecRawIO`
 * :attr:`MicromedRawIO`
@@ -97,6 +98,10 @@ Classes:
     .. autoattribute:: extensions
 
 .. autoclass:: neo.rawio.MaxwellRawIO
+
+    .. autoattribute:: extensions
+
+.. autoclass:: neo.rawio.Med64RawIO
 
     .. autoattribute:: extensions
 
@@ -203,6 +208,7 @@ from neo.rawio.elanrawio import ElanRawIO
 from neo.rawio.examplerawio import ExampleRawIO
 from neo.rawio.intanrawio import IntanRawIO
 from neo.rawio.maxwellrawio import MaxwellRawIO
+from neo.rawio.med64rawio import Med64RawIO
 from neo.rawio.mearecrawio import MEArecRawIO
 from neo.rawio.medrawio import MedRawIO
 from neo.rawio.micromedrawio import MicromedRawIO
@@ -240,6 +246,7 @@ rawiolist = [
     IntanRawIO,
     MicromedRawIO,
     MaxwellRawIO,
+    Med64RawIO,
     MEArecRawIO,
     MedRawIO,
     NeuralynxRawIO,

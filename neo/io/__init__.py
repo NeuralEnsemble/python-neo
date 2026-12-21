@@ -39,6 +39,7 @@ Classes:
 * :attr:`KlustaKwikIO`
 * :attr:`KwikIO`
 * :attr:`MaxwellIO`
+* :attr:`Med64IO`
 * :attr:`MedIO`
 * :attr:`MicromedIO`
 * :attr:`NeoMatlabIO`
@@ -165,6 +166,10 @@ Classes:
     .. autoattribute:: extensions
 
 .. autoclass:: neo.io.MaxwellIO
+
+    .. autoattribute:: extensions
+
+.. autoclass:: neo.io.Med64IO
 
     .. autoattribute:: extensions
 
@@ -318,6 +323,7 @@ from neo.io.klustakwikio import KlustaKwikIO
 from neo.io.kwikio import KwikIO
 from neo.io.mearecio import MEArecIO
 from neo.io.maxwellio import MaxwellIO
+from neo.io.med64io import Med64IO
 from neo.io.medio import MedIO
 from neo.io.micromedio import MicromedIO
 from neo.io.neomatlabio import NeoMatlabIO
@@ -373,6 +379,7 @@ iolist = [
     KwikIO,
     MEArecIO,
     MaxwellIO,
+    Med64IO,
     MedIO,
     MicromedIO,
     NixIO,
