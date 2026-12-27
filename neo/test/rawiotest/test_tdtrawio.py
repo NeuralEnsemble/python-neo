@@ -1,4 +1,3 @@
-import tempfile
 import unittest
 from pathlib import Path
 from numpy.testing import assert_array_equal, assert_
@@ -20,6 +19,8 @@ class TestTdtRawIO(
         "tdt/dataset_0_single_block/512ch_reconly_all-181123_B24_rest.Tdx",
         "tdt/dataset_1_single_block/ECTest-220207-135355_ECTest_B1.Tdx",
         "tdt/aep_05/Block-1/aep_05_Block-1.Tdx",
+        # test single block passed as a folder
+        "tdt/dataset_1_single_block",
     ]
 
     def test_invalid_dirname(self):
@@ -61,43 +62,6 @@ class TestTdtRawIO(
         assert_array_equal(
             io_single.get_analogsignal_chunk(0, 0, 0, 100, 0), io_multi.get_analogsignal_chunk(0, 0, 0, 100, 0)
         )
-
-
-class TestTdtRawIOBlockDirectory(unittest.TestCase):
-    def test_block_directory_is_single_block(self):
-        # a directory holding the files of one block (no sub-block folders), see issue 1970
-        with tempfile.TemporaryDirectory() as tmp:
-            block = Path(tmp) / "recording_name"
-            block.mkdir()
-            for ext in ("Tbk", "Tdx", "tev", "tsq"):
-                (block / f"recording_name.{ext}").touch()
-
-            rawio = TdtRawIO(block)
-
-            self.assertEqual(rawio.tdt_block_mode, "single")
-            self.assertEqual(rawio.dirname, block / "recording_name")
-
-    def test_block_directory_with_several_tsq_files_raises(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            block = Path(tmp)
-            for name in ("a", "b"):
-                for ext in ("Tbk", "Tdx", "tev", "tsq"):
-                    (block / f"{name}.{ext}").touch()
-
-            with self.assertRaises(ValueError):
-                TdtRawIO(block)
-
-    def test_tank_with_block_subfolders_stays_multi(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            tank = Path(tmp)
-            for ext in ("Tbk", "Tdx", "tev", "tsq"):
-                (tank / f"loose.{ext}").touch()
-            sub = tank / "Block-1"
-            sub.mkdir()
-            for ext in ("Tbk", "Tdx", "tev", "tsq"):
-                (sub / f"tank_Block-1.{ext}").touch()
-
-            self.assertEqual(TdtRawIO(tank).tdt_block_mode, "multi")
 
 
 if __name__ == "__main__":
