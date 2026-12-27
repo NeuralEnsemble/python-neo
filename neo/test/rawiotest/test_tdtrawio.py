@@ -19,6 +19,8 @@ class TestTdtRawIO(
         "tdt/dataset_0_single_block/512ch_reconly_all-181123_B24_rest.Tdx",
         "tdt/dataset_1_single_block/ECTest-220207-135355_ECTest_B1.Tdx",
         "tdt/aep_05/Block-1/aep_05_Block-1.Tdx",
+        # test single block passed as a folder
+        "tdt/dataset_1_single_block",
     ]
 
     def test_invalid_dirname(self):
