@@ -192,8 +192,8 @@ class NIXRawIO(BaseRawIO):
                                 stdict["waveforms"] = waveforms
                             else:
                                 stdict["waveforms"] = None
-                            # assume one spiketrain one waveform
-                            st_idx += 1
+                        # assume one spiketrain one waveform
+                        st_idx += 1
 
         self.header = {}
         self.header["nb_block"] = len(self.file.blocks)
@@ -335,11 +335,10 @@ class NIXRawIO(BaseRawIO):
         spike_timestamps = spike_dict[unit_index]
         spike_timestamps = np.transpose(spike_timestamps)
 
-        if t_start is not None or t_stop is not None:
-            lim0 = t_start
-            lim1 = t_stop
-            mask = (spike_timestamps >= lim0) & (spike_timestamps <= lim1)
-            spike_timestamps = spike_timestamps[mask]
+        if t_start is not None:
+            spike_timestamps = spike_timestamps[spike_timestamps >= t_start]
+        if t_stop is not None:
+            spike_timestamps = spike_timestamps[spike_timestamps <= t_stop]
         return spike_timestamps
 
     def _rescale_spike_timestamp(self, spike_timestamps, dtype):
@@ -354,15 +353,10 @@ class NIXRawIO(BaseRawIO):
             return None
         raw_waveforms = np.array(waveforms)
 
-        if t_start is not None:
-            lim0 = t_start
-            mask = raw_waveforms >= lim0
-            # use nan to keep the shape
-            raw_waveforms = np.where(mask, raw_waveforms, np.nan)
-        if t_stop is not None:
-            lim1 = t_stop
-            mask = raw_waveforms <= lim1
-            raw_waveforms = np.where(mask, raw_waveforms, np.nan)
+        if t_start is not None or t_stop is not None:
+            all_timestamps = self._get_spike_timestamps(block_index, seg_index, unit_index, None, None)
+            timestamps = self._get_spike_timestamps(block_index, seg_index, unit_index, t_start, t_stop)
+            raw_waveforms = raw_waveforms[np.isin(all_timestamps, timestamps)]
         return raw_waveforms
 
     def _event_count(self, block_index, seg_index, event_channel_index):

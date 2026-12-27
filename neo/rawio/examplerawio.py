@@ -347,12 +347,11 @@ class ExampleRawIO(BaseRawIO):
 
         spike_timestamps = np.arange(0, 10000, 500) + ts_start
 
-        if t_start is not None or t_stop is not None:
-            # restrict spikes to given limits (in seconds)
-            lim0 = int(t_start * 10000)
-            lim1 = int(t_stop * 10000)
-            mask = (spike_timestamps >= lim0) & (spike_timestamps <= lim1)
-            spike_timestamps = spike_timestamps[mask]
+        # restrict spikes to given limits (in seconds)
+        if t_start is not None:
+            spike_timestamps = spike_timestamps[spike_timestamps >= int(t_start * 10000)]
+        if t_stop is not None:
+            spike_timestamps = spike_timestamps[spike_timestamps <= int(t_stop * 10000)]
 
         return spike_timestamps
 
@@ -381,14 +380,16 @@ class ExampleRawIO(BaseRawIO):
         # it is not always the case
         # we get 20 spikes with a sweep of 50 (5ms)
 
-        # trick to get how many spike in the slice
-        ts = self._get_spike_timestamps(block_index, seg_index, spike_channel_index, t_start, t_stop)
-        nb_spike = ts.size
+        # generate the waveforms of all spikes, then keep only the ones in the slice,
+        # so a spike always gets the same waveform whatever t_start/t_stop
+        all_ts = self._get_spike_timestamps(block_index, seg_index, spike_channel_index, None, None)
+        nb_spike = all_ts.size
 
         np.random.seed(2205)  # a magic number (my birthday)
         waveforms = np.random.randint(low=-(2**4), high=2**4, size=nb_spike * 50, dtype="int16")
         waveforms = waveforms.reshape(nb_spike, 1, 50)
-        return waveforms
+        ts = self._get_spike_timestamps(block_index, seg_index, spike_channel_index, t_start, t_stop)
+        return waveforms[np.isin(all_ts, ts)]
 
     def _event_count(self, block_index: int, seg_index: int, event_channel_index: int):
         # event and spike are very similar
