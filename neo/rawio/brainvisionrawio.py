@@ -141,10 +141,8 @@ class BrainVisionRawIO(BaseRawWithBufferApiIO):
                 units = "u"
             units = units.replace("µ", "u")  # Brainvision spec for specific unicode
             chan_id = str(c + 1)
-            if sig_dtype == np.int16 or sig_dtype == np.int32:
-                gain = float(res)
-            else:
-                gain = 1
+            # the specification defines an empty resolution as 1
+            gain = float(res) if res.strip() else 1.0
             offset = 0
             stream_id = "0"
             buffer_id = "0"
