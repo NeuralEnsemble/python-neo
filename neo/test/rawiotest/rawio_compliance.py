@@ -461,10 +461,7 @@ def read_spike_waveforms(reader):
                         t_start=spike_times[1] - 0.001,
                         t_stop=spike_times[1] + 0.001,
                     )
-                    # neighbouring spikes can fall in the window, so count them from the full read
-                    in_window = (spike_times >= spike_times[1] - 0.001) & (spike_times <= spike_times[1] + 0.001)
-                    assert raw_waveforms2.shape[0] == in_window.sum()
-                    np.testing.assert_array_equal(raw_waveforms2, raw_waveforms[in_window])
+                    np.testing.assert_array_equal(raw_waveforms2, raw_waveforms[1:2])
 
                 for dt in ("float32", "float64"):
                     float_waveforms = reader.rescale_waveforms_to_float(

@@ -224,6 +224,11 @@ class NeuroExplorerRawIO(BaseRawIO):
         waveforms = self._memmap[offset : offset + n * 2 * width].view("int16")
         waveforms = waveforms.reshape(n, 1, width)
 
+        if t_start is not None or t_stop is not None:
+            all_timestamps = self._get_spike_timestamps(block_index, seg_index, unit_index, None, None)
+            timestamps = self._get_spike_timestamps(block_index, seg_index, unit_index, t_start, t_stop)
+            waveforms = waveforms[np.isin(all_timestamps, timestamps)]
+
         return waveforms
 
     def _event_count(self, block_index, seg_index, event_channel_index):
