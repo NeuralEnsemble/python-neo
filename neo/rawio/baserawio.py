@@ -186,6 +186,20 @@ class BaseRawIO:
 
         self._has_buffer_description_api = False
 
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        self.close()
+
+    def close(self):
+        """
+        Release resources such as open file handles. Safe to call more than once.
+        Readers that hold resources override this method. For ``BaseFromRaw``
+        IO classes this rawio ``close`` is the one that runs, because the rawio
+        class comes first in the MRO.
+        """
+
     def has_buffer_description_api(self) -> bool:
         """
         Return if the reader handle the buffer API.
@@ -1711,7 +1725,8 @@ class BaseRawWithBufferApiIO(BaseRawIO):
 
         return raw_sigs
 
-    def __del__(self):
+    def close(self):
+        """Close the memmap and HDF5 buffers of the buffer API."""
         if hasattr(self, "_memmap_analogsignal_buffers"):
             for block_index in self._memmap_analogsignal_buffers.keys():
                 for seg_index in self._memmap_analogsignal_buffers[block_index].keys():
@@ -1725,6 +1740,9 @@ class BaseRawWithBufferApiIO(BaseRawIO):
                     for buffer_id, h5_file in self._hdf5_analogsignal_buffers[block_index][seg_index].items():
                         h5_file.close()
             del self._hdf5_analogsignal_buffers
+
+    def __del__(self):
+        self.close()
 
 
 def pprint_vector(vector, lim: int = 8):

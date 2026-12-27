@@ -50,6 +50,11 @@ class NIXRawIO(BaseRawIO):
         BaseRawIO.__init__(self)
         self.filename = str(filename)
 
+    def close(self):
+        if hasattr(self, "file"):
+            self.file.close()
+            del self.file
+
     def _source_name(self):
         return self.filename
 
